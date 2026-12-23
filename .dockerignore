@@ -1,0 +1,6 @@
+tasks
+tests
+build
+**/__pycache__
+**/*.pyc
+.git

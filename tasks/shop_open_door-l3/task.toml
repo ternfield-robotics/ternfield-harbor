@@ -1,0 +1,70 @@
+schema_version = "1.4"
+
+[task]
+name = "ternfield/shop_open_door-l3"
+description = "Ternfield Robotics robot cell, job shop_open_door, layout 3: Open the machine door all the way."
+keywords = ["robotics", "manipulation", "simulation", "mujoco"]
+
+[[task.authors]]
+name = "Ternfield Robotics"
+
+[metadata]
+category = "robotics"
+job = "shop_open_door"
+job_version = 9
+layout = 3
+split = "public"
+mode = "manual"
+tool_call_budget = 800
+job_tool_call_budget = 80
+call_budget_factor = 10
+time_limit_s = 900.0
+think_time_scale = 1.0
+suite_commit = "fcbbd43"
+
+[agent]
+timeout_sec = 1200.0
+user = "agent"
+
+[verifier]
+timeout_sec = 300.0
+user = "verifier"
+environment_mode = "separate"
+
+# The verifier's own container, built from tests/Dockerfile. It has no simulator and needs none.
+[verifier.environment]
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 256
+
+# Run by Harbor inside the simulator's container after the agent's container has been stopped: the judge ends the
+# attempt and writes the verdict next to the call log. The [[artifacts]] entry below then copies /logs/cell out.
+[[verifier.collect]]
+command = "python -m cellserver.close"
+service = "sim"
+timeout_sec = 300.0
+
+[solution.env]
+TERNFIELD_ROBOT_URL = "http://sim:8000"
+
+[environment]
+build_timeout_sec = 1800.0
+cpus = 1
+memory_mb = 2048
+
+[environment.healthcheck]
+command = "curl -fsS http://sim:8000/health"
+interval_sec = 2.0
+timeout_sec = 10.0
+start_period_sec = 60.0
+retries = 15
+
+[[environment.mcp_servers]]
+name = "ternfield-robot"
+transport = "streamable-http"
+url = "http://sim:8000/mcp"
+
+[[artifacts]]
+source = "/logs/cell"
+destination = "cell"
+service = "sim"

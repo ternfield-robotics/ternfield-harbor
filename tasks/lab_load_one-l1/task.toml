@@ -1,0 +1,70 @@
+schema_version = "1.4"
+
+[task]
+name = "ternfield/lab_load_one-l1"
+description = "Ternfield Robotics robot cell, job lab_load_one, layout 1: The centrifuge's lid is open and its rotor is empty. Take one gold-top tube out of the arrival rack and put it into any place of the rotor, standing in the holder. Do not start the centrifuge. Every other tube stays standing in its place in its rack, and when you finish no tube may be left on the bench, in the gripper or anywhere else outside a rack or the rotor."
+keywords = ["robotics", "manipulation", "simulation", "mujoco"]
+
+[[task.authors]]
+name = "Ternfield Robotics"
+
+[metadata]
+category = "robotics"
+job = "lab_load_one"
+job_version = 3
+layout = 1
+split = "public"
+mode = "manual"
+tool_call_budget = 400
+job_tool_call_budget = 40
+call_budget_factor = 10
+time_limit_s = 480.0
+think_time_scale = 1.0
+suite_commit = "fcbbd43"
+
+[agent]
+timeout_sec = 780.0
+user = "agent"
+
+[verifier]
+timeout_sec = 300.0
+user = "verifier"
+environment_mode = "separate"
+
+# The verifier's own container, built from tests/Dockerfile. It has no simulator and needs none.
+[verifier.environment]
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 256
+
+# Run by Harbor inside the simulator's container after the agent's container has been stopped: the judge ends the
+# attempt and writes the verdict next to the call log. The [[artifacts]] entry below then copies /logs/cell out.
+[[verifier.collect]]
+command = "python -m cellserver.close"
+service = "sim"
+timeout_sec = 300.0
+
+[solution.env]
+TERNFIELD_ROBOT_URL = "http://sim:8000"
+
+[environment]
+build_timeout_sec = 1800.0
+cpus = 1
+memory_mb = 2048
+
+[environment.healthcheck]
+command = "curl -fsS http://sim:8000/health"
+interval_sec = 2.0
+timeout_sec = 10.0
+start_period_sec = 60.0
+retries = 15
+
+[[environment.mcp_servers]]
+name = "ternfield-robot"
+transport = "streamable-http"
+url = "http://sim:8000/mcp"
+
+[[artifacts]]
+source = "/logs/cell"
+destination = "cell"
+service = "sim"

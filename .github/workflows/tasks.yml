@@ -1,0 +1,79 @@
+# Builds the simulator image, runs the scripted reference on every task under Docker, then publishes the image.
+name: tasks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/ternfield-robotics/cell-sim:v3
+  HARBOR: harbor==0.30.0
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t "$IMAGE" -f sidecar/Dockerfile .
+      - run: docker save "$IMAGE" | gzip -1 > cell-sim.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cell-sim
+          path: cell-sim.tar.gz
+          compression-level: 0
+          retention-days: 1
+
+  reference:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        workplace: [shop, lab, fry, pick]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/download-artifact@v8
+        with:
+          name: cell-sim
+      - run: gunzip -c cell-sim.tar.gz | docker load
+      - run: uv tool install "$HARBOR"
+      - run: harbor lint tasks/${{ matrix.workplace }}_*
+      - name: The scripted reference must pass every task
+        env:
+          TERNFIELD_ALLOW_REFERENCE: "1"
+        run: |
+          export TERNFIELD_SEAL_KEY=$(openssl rand -hex 32)
+          mkdir selected && cp -r tasks/${{ matrix.workplace }}_* selected/
+          harbor run --path selected --agent oracle -n 2
+          python3 check_trials.py jobs
+          python3 .github/count_rewards.py jobs --expect 1 --trials "$(ls selected | wc -l)"
+      - name: An agent that does nothing must fail
+        run: |
+          rm -rf jobs
+          first=$(ls -d selected/* | head -1)
+          harbor run --path "$first" --agent nop
+          python3 .github/count_rewards.py jobs --expect 0 --trials 1
+
+  publish:
+    needs: reference
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: cell-sim
+      - run: gunzip -c cell-sim.tar.gz | docker load
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: docker push "$IMAGE"

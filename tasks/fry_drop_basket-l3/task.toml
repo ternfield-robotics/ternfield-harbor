@@ -1,0 +1,70 @@
+schema_version = "1.4"
+
+[task]
+name = "ternfield/fry_drop_basket-l3"
+description = "Ternfield Robotics robot cell, job fry_drop_basket, layout 3: A basket of frozen nuggets hangs on the rail over the fryer. Lower it into the oil so that the basket stands in the vat by itself with every nugget under the oil's surface, and let go of it. Every nugget stays in the basket. The oil is hot: no part of the robot, the gripper's fingers included, may go under its surface. A basket is taken by its handle. Nothing may be dropped on the floor. The station is looked at 2 seconds after you finish: by then everything must be at rest and no part of the gripper may be touching a basket."
+keywords = ["robotics", "manipulation", "simulation", "mujoco"]
+
+[[task.authors]]
+name = "Ternfield Robotics"
+
+[metadata]
+category = "robotics"
+job = "fry_drop_basket"
+job_version = 3
+layout = 3
+split = "public"
+mode = "manual"
+tool_call_budget = 400
+job_tool_call_budget = 40
+call_budget_factor = 10
+time_limit_s = 480.0
+think_time_scale = 1.0
+suite_commit = "fcbbd43"
+
+[agent]
+timeout_sec = 780.0
+user = "agent"
+
+[verifier]
+timeout_sec = 300.0
+user = "verifier"
+environment_mode = "separate"
+
+# The verifier's own container, built from tests/Dockerfile. It has no simulator and needs none.
+[verifier.environment]
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 256
+
+# Run by Harbor inside the simulator's container after the agent's container has been stopped: the judge ends the
+# attempt and writes the verdict next to the call log. The [[artifacts]] entry below then copies /logs/cell out.
+[[verifier.collect]]
+command = "python -m cellserver.close"
+service = "sim"
+timeout_sec = 300.0
+
+[solution.env]
+TERNFIELD_ROBOT_URL = "http://sim:8000"
+
+[environment]
+build_timeout_sec = 1800.0
+cpus = 1
+memory_mb = 2048
+
+[environment.healthcheck]
+command = "curl -fsS http://sim:8000/health"
+interval_sec = 2.0
+timeout_sec = 10.0
+start_period_sec = 60.0
+retries = 15
+
+[[environment.mcp_servers]]
+name = "ternfield-robot"
+transport = "streamable-http"
+url = "http://sim:8000/mcp"
+
+[[artifacts]]
+source = "/logs/cell"
+destination = "cell"
+service = "sim"

@@ -1,0 +1,41 @@
+# Merged by Harbor over its own compose file, which defines `main`, the agent's workspace.
+services:
+  main:
+    build:
+      args:
+        BASE_IMAGE: ${TERNFIELD_AGENT_BASE_IMAGE:-ubuntu:24.04}
+    environment:
+      TERNFIELD_ROBOT_URL: http://sim:8000
+    depends_on:
+      sim:
+        condition: service_healthy
+
+  # The simulator and the server of the robot's calls. The agent reaches it over the network only.
+  # The last two settings come from the environment `harbor` runs in and are empty or off unless set there:
+  # TERNFIELD_ALLOW_REFERENCE=1 switches the scripted reference on (oracle runs only), and TERNFIELD_SEAL_KEY is
+  # the key the simulator seals its verdict with. Neither is given to `main` or to the verifier.
+  sim:
+    image: ${TERNFIELD_SIM_IMAGE:-ghcr.io/ternfield-robotics/cell-sim:v3}
+    environment:
+      CELL_TASK: fry_one_batch
+      CELL_LAYOUT: "1"
+      CELL_MODE: manual
+      CELL_THINK_TIME_SCALE: "1.0"
+      CELL_CALL_BUDGET_FACTOR: "10"
+      CELL_LOG_DIR: /logs/cell
+      CELL_PORT: "8000"
+      CELL_ALLOW_REFERENCE: ${TERNFIELD_ALLOW_REFERENCE:-0}
+      CELL_SEAL_KEY: ${TERNFIELD_SEAL_KEY:-}
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 2s
+      timeout: 10s
+      start_period: 60s
+      retries: 15
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2048M
