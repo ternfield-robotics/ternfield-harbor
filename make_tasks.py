@@ -99,7 +99,9 @@ suite_commit = "{suite_commit}"
 timeout_sec = {agent_timeout_s(limits)}.0
 user = "agent"
 # The job, the simulator and the layouts are public, so the agent works offline. Harbor still opens the model's endpoint.
-network_mode = "no-network"
+# `sim` is the task's own simulator container: under local Docker, "no-network" would block it too.
+network_mode = "allowlist"
+allowed_hosts = ["sim"]
 
 [verifier]
 timeout_sec = {VERIFIER_TIMEOUT_S}.0

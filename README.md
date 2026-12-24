@@ -191,10 +191,10 @@ What does not stop it:
   inside the trial's start and end as Harbor recorded them.
 - During an oracle run the reference is open to everything in the agent's container. `check_trials.py` shows
   such a trial as `reference yes`. Do not count it as an agent's result.
-- The suite and its scripted reference are public, in `suite/`. Each task sets
-  `network_mode = "no-network"` for the agent, so Harbor opens only the model's endpoint while the agent works. We
-  checked this on Harbor Hub on 24 December 2026: GitHub and PyPI were blocked and the simulator was reachable. We
-  did not check it with local Docker. Tasks written before that date left the agent's internet access open.
+- The suite and its scripted reference are public, in `suite/`. While the agent works,
+  Harbor opens only the simulator's container and the model's endpoint. We checked this on 24 December 2026 with
+  Harbor 0.30.0 and 0.31.0 under Docker: GitHub, PyPI and example.com were blocked. Tasks written before that
+  date left the agent's internet access open.
 - Isolation between the containers is Docker's. We did not test attempts to break out of a container or to
   attack the simulator's HTTP server.
 - The hostile probe is a fixed script, was run on one task, and tries only the things listed above. No agent
