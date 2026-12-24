@@ -71,7 +71,8 @@ Run Harbor's `nop` agent, which does nothing and should give reward 0:
     harbor run --path tasks/shop_press_start-l0 --agent nop
 
 Run an agent of your own. Harbor passes the task's MCP server to agents that support MCP, and any agent with a
-shell can use the client in its workspace. We did not run a model-driven agent, so this line is unverified:
+shell can use the client in its workspace. On 24 December 2026 GPT-6.2 Sol in Codex ran all 60 tasks on
+Harbor Hub and passed 52 (https://hub.harborframework.com/datasets/ternfield/workplace-jobs). To run one:
 
     harbor run --path tasks/pick_one-l0 --agent <agent name> --model <model name>
 
