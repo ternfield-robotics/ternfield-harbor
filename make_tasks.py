@@ -98,6 +98,8 @@ suite_commit = "{suite_commit}"
 [agent]
 timeout_sec = {agent_timeout_s(limits)}.0
 user = "agent"
+# The job, the simulator and the layouts are public, so the agent works offline. Harbor still opens the model's endpoint.
+network_mode = "no-network"
 
 [verifier]
 timeout_sec = {VERIFIER_TIMEOUT_S}.0

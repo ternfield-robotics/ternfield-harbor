@@ -25,6 +25,8 @@ suite_commit = "fcbbd43"
 [agent]
 timeout_sec = 1200.0
 user = "agent"
+# The job, the simulator and the layouts are public, so the agent works offline. Harbor still opens the model's endpoint.
+network_mode = "no-network"
 
 [verifier]
 timeout_sec = 300.0
