@@ -179,6 +179,9 @@ services:
       CELL_SEAL_KEY: ${{TERNFIELD_SEAL_KEY:-}}
     expose:
       - "{PORT}"
+    # Under a restricted network Harbor resolves only the services that declare their own network.
+    networks:
+      - default
     healthcheck:
       test: ["CMD", "python", "-c", "{health}"]
       interval: 2s
